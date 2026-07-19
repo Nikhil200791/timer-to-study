@@ -1,26 +1,74 @@
-Act as an expert AI coding assistant. I want to build a web app using Vibe Code (a natural language/AI-assisted coding tool) for an 11-year-old beginner. 
+Build a web app called Smart Homework Solver — a clean, school-friendly dashboard where students upload a photo of a homework problem and get an AI-generated, step-by-step solution with a plain-language analogy.
 
-Please generate a simple, clean, and modern single-page application (using HTML, CSS, and vanilla JavaScript in one file) based on the following detailed description:
+Tech & Style
 
-### App Name: Focus Pet Timer (Pomodoro Clock)
 
-### 1. UI/UX Design & Layout:
-- Split the screen into two main sections: a top half for the timer and a bottom half for the "Pet Zone".
-- Use a bright, colorful, and engaging kid-friendly theme with large, easy-to-click buttons.
-- Keep the interface clean and distraction-free.
+React + Tailwind CSS, modern and sleek, rounded-2xl cards, soft shadows, generous whitespace.
+Color palette: soft indigo/blue primary, white/slate-50 backgrounds, warm accent (amber or emerald) for "success" states. Friendly but not childish — think Notion x Khan Academy.
+Layout: persistent left sidebar navigation with icons — Dashboard, Upload/Solve, History, Settings — plus a top bar showing the app name and a "New Problem" button.
+Fully responsive; sidebar collapses to icons-only on smaller screens.
 
-### 2. Core Features & Functionality:
-- **Timer Modes:** Create a 25-minute "Focus Mode" countdown timer and a 5-minute "Break Mode" countdown timer.
-- **Controls:** Include clearly labeled "Start Focus", "Pause", and "Reset" buttons.
-- **The Emoji Pet Evolution:** Display a digital pet using emojis that changes based on the remaining focus time:
-  * 25 to 15 minutes left: Show a quiet, sleeping egg (🥚).
-  * 15 to 5 minutes left: Show the egg beginning to crack (🐣).
-  * Under 5 minutes left: Show the pet hatching and opening its eyes (🐱).
-  * At 0:00: The pet fully wakes up, dances, and sparkles (🎉🐱✨). Trigger a simple congratulatory sound effect or chime.
-- **Break Mode State:** When the 5-minute break timer runs, change the pet's emoji to reflect it resting or eating a snack (🍎).
-- **Reset Guardrail:** If the user clicks "Reset" or stops the timer early, the pet immediately turns back into a sleeping egg (🥚).
 
-### 3. Code Requirements for a Beginner:
-- Write well-commented, simple code so an 11-year-old can follow along.
-- Use explicit variable names (like `timeLeft`, `isWorking`, `petMood`) to teach core concepts like states, intervals (`setInterval`), and conditional logic (`if/else` statements).
-- Provide the entire code in a single block so it is easy to copy and run.
+Pages / Screens
+
+1. Dashboard
+
+
+Welcome header, a big primary "Upload a Problem" CTA card, and a recent-solutions list (thumbnail + subject tag + date) pulled from local state/storage.
+
+
+2. Upload / Solve Screen
+
+
+Central drag-and-drop upload zone with dashed border, upload icon, "Drag & drop or click to upload" text, and a secondary button to trigger the device camera input (<input type="file" accept="image/*" capture="environment"> on mobile).
+Show a live preview thumbnail once an image is selected, with a "Retake / Replace" option and a "Solve It" button.
+
+
+3. Processing State
+
+
+After the user hits "Solve It," show a full-width animated loading card:
+
+A pulsing/scanning-line animation sweeping over the uploaded image (like a document scanner beam), paired with rotating status text such as "Reading the problem…", "Identifying the question type…", "Working through the steps…"
+This is a UI animation only — under the hood it's just the vision API call resolving, not an actual scan of any third-party product.
+
+
+
+
+
+4. Results Screen — Split View
+
+
+Left panel (40%): the cropped/uploaded image in a bordered card, with a small "zoom" hover state.
+Right panel (60%), stacked sections:
+
+Extracted Problem Text — the OCR'd question in a quoted callout box, editable in case the extraction is imperfect.
+Step-by-Step Solution — numbered, collapsible steps (Step 1, Step 2…), each with a short heading and explanation. Final step highlighted as "✅ Final Answer."
+Concept Analogy — a friendly card (different accent color) that explains the underlying concept using a real-world analogy suited to a school student, e.g. "Think of solving for x like balancing a seesaw…"
+
+
+
+Buttons to "Save to History," "Try Another Problem," and "Copy Solution."
+
+
+5. Settings Screen
+
+
+A form field to enter and save an OpenAI or Gemini API key, with a toggle to choose provider.
+Store the key in local storage only (never hardcode or expose it in source) and mask it after entry (show/hide toggle).
+Include a short note: "Your key is stored only in your browser and used directly to call the AI provider."
+Include model/vision-endpoint notes so it's clear this key powers the image-understanding step (GPT-4 Vision or Gemini Pro Vision), since that's what actually reads and solves the problem — there is no separate "Google Lens" integration.
+
+
+Functional Requirements
+
+
+On "Solve It," send the uploaded image (base64) plus a system prompt to the selected provider's vision-capable chat completion endpoint, requesting a structured JSON response: { extractedText, steps: [{title, explanation}], finalAnswer, analogy }.
+Parse that JSON to populate the split-screen results.
+Handle errors gracefully (bad key, no image, API failure) with a friendly inline error banner and a "Try Again" button.
+Persist recent solves (image thumbnail + result) in local storage for the History view.
+
+
+Tone
+
+Warm, encouraging, and clear — copy should sound like a patient tutor, not a generic tool.
