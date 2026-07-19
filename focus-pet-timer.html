@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Focus Pet Timer 🐣</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Fun rounded fonts from Google Fonts, so the app feels playful -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+
+<style>
+  /* ---------------------------------------------------
+     COLORS: we store our theme colors as CSS variables
+     so we only have to change them in ONE place.
+  --------------------------------------------------- */
+  :root {
+    --sky: #eaf6ff;
+    --sun: #ffd23f;
+    --coral: #ff6b8b;
+    --leaf: #37c9a1;
+    --ink: #2d3047;
+    --card: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(180deg, var(--sky) 0%, #ffffff 60%);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  h1, .big-time, button {
+    font-family: 'Fredoka', sans-serif;
+  }
+
+  /* ---------------------------------------------------
+     TOP HALF: the Timer Zone
+  --------------------------------------------------- */
+  .timer-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0 0 10px 0;
+    font-size: 2rem;
+    color: var(--coral);
+  }
+
+  #modeLabel {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--leaf);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .big-time {
+    font-size: 5rem;
+    font-weight: 700;
+    background: var(--card);
+    border-radius: 30px;
+    padding: 10px 40px;
+    box-shadow: 0 8px 0 rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    font-size: 1.1rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 50px;
+    padding: 16px 28px;
+    cursor: pointer;
+    color: white;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.15);
+    transition: transform 0.1s ease;
+  }
+
+  /* Pressing a button gives a satisfying little "squish" */
+  button:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+  }
+
+  #startBtn   { background: var(--leaf); }
+  #pauseBtn   { background: var(--sun); color: var(--ink); }
+  #resetBtn   { background: var(--coral); }
+  #breakBtn   { background: #8e7dff; }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* ---------------------------------------------------
+     BOTTOM HALF: the Pet Zone
+  --------------------------------------------------- */
+  .pet-zone {
+    flex: 1;
+    background: var(--card);
+    border-top-left-radius: 40px;
+    border-top-right-radius: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+    box-shadow: 0 -6px 20px rgba(0,0,0,0.05);
+  }
+
+  #petEmoji {
+    font-size: 6rem;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+
+  /* A little bounce animation we turn on only when the pet is excited */
+  .bounce {
+    animation: bounce 0.6s infinite alternate;
+  }
+
+  @keyframes bounce {
+    from { transform: translateY(0) scale(1); }
+    to   { transform: translateY(-16px) scale(1.05); }
+  }
+
+  #petMessage {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--ink);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+  <!-- ============ TOP HALF: TIMER ============ -->
+  <div class="timer-zone">
+    <h1>🐾 Focus Pet Timer</h1>
+    <div id="modeLabel">Focus Mode</div>
+    <div class="big-time" id="timeDisplay">25:00</div>
+
+    <div class="controls">
+      <button id="startBtn">▶ Start Focus</button>
+      <button id="pauseBtn">⏸ Pause</button>
+      <button id="resetBtn">⟲ Reset</button>
+      <button id="breakBtn">☕ Start Break</button>
+    </div>
+  </div>
+
+  <!-- ============ BOTTOM HALF: PET ZONE ============ -->
+  <div class="pet-zone">
+    <div id="petEmoji">🥚</div>
+    <div id="petMessage">Your pet is sleeping. Start focusing to wake it up!</div>
+  </div>
+
+<script>
+  /* =====================================================
+     STEP 1: SET UP OUR "STATE" VARIABLES
+     State = the information our app needs to remember
+     right now, like a snapshot of what's happening.
+  ===================================================== */
+
+  const FOCUS_MINUTES = 25;   // how long Focus Mode lasts
+  const BREAK_MINUTES = 5;    // how long Break Mode lasts
+
+  let timeLeft   = FOCUS_MINUTES * 60; // time left, counted in SECONDS
+  let isWorking  = true;                // true = Focus Mode, false = Break Mode
+  let isRunning  = false;                // true = timer is currently counting down
+  let timerId    = null;                 // holds our setInterval so we can stop it later
+
+  /* =====================================================
+     STEP 2: GRAB OUR HTML ELEMENTS
+     We "point" a JavaScript variable at each element so
+     we can change what's on screen.
+  ===================================================== */
+
+  const timeDisplay = document.getElementById('timeDisplay');
+  const modeLabel   = document.getElementById('modeLabel');
+  const petEmoji    = document.getElementById('petEmoji');
+  const petMessage  = document.getElementById('petMessage');
+
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const breakBtn = document.getElementById('breakBtn');
+
+  /* =====================================================
+     STEP 3: HELPER FUNCTION - format seconds as MM:SS
+     Example: 125 seconds becomes "02:05"
+  ===================================================== */
+  function formatTime(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    // padStart adds a leading "0" so we always see two digits
+    const mm = String(minutes).padStart(2, '0');
+    const ss = String(seconds).padStart(2, '0');
+    return mm + ':' + ss;
+  }
+
+  /* =====================================================
+     STEP 4: UPDATE THE PET
+     This is the heart of the "pet evolution" feature.
+     We use if/else if statements to decide which emoji
+     to show, based on isWorking and how much time is left.
+  ===================================================== */
+  function updatePet() {
+    const minutesLeft = timeLeft / 60;
+
+    if (!isWorking) {
+      // BREAK MODE: the pet rests and snacks
+      petEmoji.textContent = '🍎';
+      petMessage.textContent = 'Your pet is munching a snack. Enjoy your break!';
+      petEmoji.classList.remove('bounce');
+      return; // stop here, we don't need to check anything else
+    }
+
+    // FOCUS MODE stages, from most time left to least:
+    if (timeLeft === 0) {
+      // Time's up! Full celebration!
+      petEmoji.textContent = '🎉🐱✨';
+      petMessage.textContent = 'Great job! Your pet fully hatched and is dancing!';
+      petEmoji.classList.add('bounce');
+    } else if (minutesLeft <= 5) {
+      petEmoji.textContent = '🐱';
+      petMessage.textContent = 'Almost there! Your pet is waking up!';
+      petEmoji.classList.remove('bounce');
+    } else if (minutesLeft <= 15) {
+      petEmoji.textContent = '🐣';
+      petMessage.textContent = 'Keep going! The egg is starting to crack!';
+      petEmoji.classList.remove('bounce');
+    } else {
+      // 25 to 15 minutes left
+      petEmoji.textContent = '🥚';
+      petMessage.textContent = 'Shh... your pet is still sleeping in its egg.';
+      petEmoji.classList.remove('bounce');
+    }
+  }
+
+  /* =====================================================
+     STEP 5: UPDATE THE SCREEN
+     Whenever timeLeft changes, call this to redraw
+     the clock, the mode label, and the pet.
+  ===================================================== */
+  function updateDisplay() {
+    timeDisplay.textContent = formatTime(timeLeft);
+    modeLabel.textContent = isWorking ? 'Focus Mode' : 'Break Mode';
+    updatePet();
+  }
+
+  /* =====================================================
+     STEP 5B: MAKE A CELEBRATION SOUND
+     We don't need an audio file - we can create three
+     happy rising "beep" notes using the Web Audio API!
+  ===================================================== */
+  function playChime() {
+    // AudioContext is the browser's built-in sound-making tool
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99]; // three musical notes: C5, E5, G5
+
+    notes.forEach((frequency, i) => {
+      const oscillator = audioCtx.createOscillator(); // makes the tone
+      const volume = audioCtx.createGain();            // controls loudness
+
+      oscillator.frequency.value = frequency;
+      oscillator.type = 'triangle'; // a soft, friendly tone shape
+
+      oscillator.connect(volume);
+      volume.connect(audioCtx.destination);
+
+      const startTime = audioCtx.currentTime + i * 0.15; // stagger the notes
+      volume.gain.setValueAtTime(0.2, startTime);
+      volume.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3);
+
+      oscillator.start(startTime);
+      oscillator.stop(startTime + 0.3);
+    });
+  }
+
+  /* =====================================================
+     STEP 6: THE TICK FUNCTION
+     This runs once every second while the timer is going.
+  ===================================================== */
+  function tick() {
+    if (timeLeft > 0) {
+      timeLeft = timeLeft - 1; // one second has passed
+      updateDisplay();
+    } else {
+      // We hit 0:00 - stop the timer and play a sound
+      clearInterval(timerId);
+      isRunning = false;
+      if (isWorking) {
+        playChime(); // ta-da! celebration sound
+      }
+    }
+  }
+
+  /* =====================================================
+     STEP 7: BUTTON ACTIONS
+  ===================================================== */
+
+  // Start (or resume) counting down
+  function startTimer() {
+    if (isRunning) return; // don't start two timers at once!
+    isRunning = true;
+    timerId = setInterval(tick, 1000); // "tick" runs every 1000ms = 1 second
+  }
+
+  // Pause the countdown (pet stays exactly as it is)
+  function pauseTimer() {
+    isRunning = false;
+    clearInterval(timerId);
+  }
+
+  // Reset back to a fresh Focus session and a sleepy egg
+  function resetTimer() {
+    pauseTimer();
+    isWorking = true;
+    timeLeft = FOCUS_MINUTES * 60;
+    updateDisplay();
+  }
+
+  // Switch over to a 5-minute Break session
+  function startBreak() {
+    pauseTimer();
+    isWorking = false;
+    timeLeft = BREAK_MINUTES * 60;
+    updateDisplay();
+    startTimer();
+  }
+
+  /* =====================================================
+     STEP 8: CONNECT BUTTONS TO THEIR FUNCTIONS
+  ===================================================== */
+  startBtn.addEventListener('click', startTimer);
+  pauseBtn.addEventListener('click', pauseTimer);
+  resetBtn.addEventListener('click', resetTimer);
+  breakBtn.addEventListener('click', startBreak);
+
+  /* =====================================================
+     STEP 9: DRAW THE SCREEN FOR THE VERY FIRST TIME
+  ===================================================== */
+  updateDisplay();
+</script>
+
+</body>
+</html>
