@@ -1,0 +1,26 @@
+Act as an expert AI coding assistant. I want to build a web app using Vibe Code (a natural language/AI-assisted coding tool) for an 11-year-old beginner. 
+
+Please generate a simple, clean, and modern single-page application (using HTML, CSS, and vanilla JavaScript in one file) based on the following detailed description:
+
+### App Name: Focus Pet Timer (Pomodoro Clock)
+
+### 1. UI/UX Design & Layout:
+- Split the screen into two main sections: a top half for the timer and a bottom half for the "Pet Zone".
+- Use a bright, colorful, and engaging kid-friendly theme with large, easy-to-click buttons.
+- Keep the interface clean and distraction-free.
+
+### 2. Core Features & Functionality:
+- **Timer Modes:** Create a 25-minute "Focus Mode" countdown timer and a 5-minute "Break Mode" countdown timer.
+- **Controls:** Include clearly labeled "Start Focus", "Pause", and "Reset" buttons.
+- **The Emoji Pet Evolution:** Display a digital pet using emojis that changes based on the remaining focus time:
+  * 25 to 15 minutes left: Show a quiet, sleeping egg (🥚).
+  * 15 to 5 minutes left: Show the egg beginning to crack (🐣).
+  * Under 5 minutes left: Show the pet hatching and opening its eyes (🐱).
+  * At 0:00: The pet fully wakes up, dances, and sparkles (🎉🐱✨). Trigger a simple congratulatory sound effect or chime.
+- **Break Mode State:** When the 5-minute break timer runs, change the pet's emoji to reflect it resting or eating a snack (🍎).
+- **Reset Guardrail:** If the user clicks "Reset" or stops the timer early, the pet immediately turns back into a sleeping egg (🥚).
+
+### 3. Code Requirements for a Beginner:
+- Write well-commented, simple code so an 11-year-old can follow along.
+- Use explicit variable names (like `timeLeft`, `isWorking`, `petMood`) to teach core concepts like states, intervals (`setInterval`), and conditional logic (`if/else` statements).
+- Provide the entire code in a single block so it is easy to copy and run.
